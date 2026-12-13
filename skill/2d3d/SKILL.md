@@ -33,28 +33,29 @@ Never delete an existing project folder.
   with links. No invented quotes, no claims the sources don't support (soften wording when unsure).
 - Never name or copy the reference channels studied for style (numbers and patterns only).
 
-## Step 3: voice (Kokoro, free; NOT ElevenLabs)
-The voice is made with Kokoro, a free local English TTS model, so it costs no credits. Do NOT use ElevenLabs unless the
-user explicitly asks for it in this chat (the ElevenLabs rules in AUTOMATION.md are replaced by this step).
-setup.sh installs it (kokoro-onnx + model in /home/claude/kokoro/model, script /home/claude/kokoro/scripts/kokoro_voice.py)
-and prints KOKORO READY. If the GitHub download is refused, say so plainly; only then offer ElevenLabs (costs credits).
-- Write <project>/build/tts.txt: one line per beat, each line may start with ONE emotion tag ([dramatically], [serious],
-  [curious], [mischievously], [sarcastic], [surprised], [sad], [warmly], [excited], [whispers]). Kokoro cannot act the
-  tags out: the script removes them and uses them only for that line's speed and the pause after it. Put the drama in the
-  words: short sentences, "!" and "?" where they belong, numbers written as words (sixty-five, nineteen thirty-eight).
-- Generate (≈45 s of compute for a 150-word Short; no limits, so a second try is fine):
-  `python -I /home/claude/kokoro/scripts/kokoro_voice.py /home/claude/kokoro/model <project>/build/tts.txt <project>/voice/raw48.wav am_michael 1.0`
-  Output: 48 kHz mono WAV, raw ~2.5 words/s.
-- Narrator voice: `am_michael` (firm American male; the old ElevenLabs "Adam" style). Alternatives the user can pick:
-  am_fenrir (deeper), am_onyx (dark), bm_george (British), am_puck (lively). Avoid am_adam (lowest quality in Kokoro).
-  If the user chose a voice in this chat, keep it. Tell the user which voice was used.
-- Short videos: ONE voice for everything.
-- Long videos: MORE voices are allowed and encouraged. The narrator stays am_michael; each recurring character gets its
-  own fixed Kokoro voice for the whole video, written into SCRIPT.md (e.g. buddy am_puck, hero af_heart, child af_sky,
-  British villain bm_george, women af_bella / af_nicole / bf_emma). Put each speaker's lines in its own tts file,
-  generate them, cut with ffmpeg and place them on the timeline in script order; captions show who speaks
-  (e.g. NICK: in that character's line colour).
-- Kokoro knows no Slovak and cannot clone a voice: for those, ask whether to use ElevenLabs (credits).
+## Step 3: voice (Chatterbox with emotions, free; Kokoro fallback; NOT ElevenLabs)
+The voice is made with Chatterbox (Resemble AI, open source, MIT): free, runs on the CPU, and ACTS the emotions.
+Do NOT use ElevenLabs unless the user explicitly asks for it in this chat (the ElevenLabs rules in AUTOMATION.md are
+replaced by this step). setup.sh installs it into /home/claude/cbx and prints CHATTERBOX READY (it needs ~8 GB free
+disk; if it prints SKIPPED or MISSING, use Kokoro below and tell the user why in one line).
+- Write <project>/build/tts.txt: one line per beat, each line may start with ONE emotion tag: [dramatically],
+  [excited], [surprised], [mischievously], [sarcastic], [curious], [serious], [warmly], [sad], [whispers]. The tag sets
+  how strongly Chatterbox acts that line ("exaggeration", 0.25-1.2) and the pause after it. Strong emotion speeds speech
+  up, so the script lowers cfg_weight on those lines to keep the pace. Write numbers as words.
+- Generate (≈70 s of compute per 15 s of speech on 2 CPU cores, ≈4 min for a Short; free, so a retake is fine):
+  `/home/claude/cbx/bin/python /home/claude/cbx_scripts/chatterbox_voice.py <project>/build/tts.txt <project>/voice/raw48.wav /home/claude/cbx_scripts/ref_narrator.wav 0.5`
+  The last number is the base emotion level (0.5 normal, 0.7 livelier). Output: 48 kHz mono WAV.
+- Narrator: the reference clip ref_narrator.wav (a firm male voice, ~118 Hz). Use "-" instead of the clip for
+  Chatterbox's own built-in voice (lighter, ~142 Hz). Keep the voice the user picked in this chat. Never clone a real
+  person's voice or a commercial voice (no ElevenLabs output, no celebrities) as a reference.
+- Long videos: MORE voices are allowed. Every recurring character gets its own fixed reference clip for the whole
+  video (make one with Kokoro: 10 s of af_heart, af_bella, bf_emma, bm_george, am_puck ...), cloned by Chatterbox so
+  the characters act too. One tts file per speaker; cut and place the lines in script order; captions show who speaks.
+- Fallback, Kokoro (no emotions, ~45 s compute per Short): `python -I /home/claude/kokoro/scripts/kokoro_voice.py
+  /home/claude/kokoro/model <project>/build/tts.txt <project>/voice/raw48.wav am_michael 1.0` (tags only change speed).
+- Chatterbox and Kokoro are English only here and Kokoro cannot clone: for Slovak or another language, ask whether
+  to use ElevenLabs (credits).
+- Every Chatterbox file carries Resemble AI's inaudible PerTh watermark (marks it as AI speech; fine for YouTube).
 - Pace: `cd <project> && GAP=0.12 python3 /home/claude/youtube-video-maker/tools/trim_voice.py voice 1.0`, then
   `cp voice/trimmed.wav voice/trimmed_1x.wav` (fast_beats.py needs it). tempo = max(1, trimmed seconds / 42.5) for a
   Short (≈x1.2-1.3, ~3.6-3.9 words/s); `ffmpeg -i voice/trimmed.wav -af atempo=<tempo> voice/voice_fast.wav` and
@@ -62,7 +63,7 @@ and prints KOKORO READY. If the GitHub download is refused, say so plainly; only
   A short script (<120 words) can stay at x1.0.
 - Alignment: fast_beats.py <build> <voice> <PFX> <tempo> '{subs}' '[[index,count,"DISPLAY"],...]' (merges for numbers
   and hyphenated names, e.g. [[26,2,"Courtenay-Latimer"]]); words missing from the cmudict must be swapped in subs
-  (e.g. {"coachmen":"coachman"}). Checked on 2026-12-12: the Kokoro voice aligned 154/154 words.
+  (e.g. {"coachmen":"coachman"}). Checked: the Kokoro voice aligned 154/154 words (2026-12-12); Chatterbox installed and tested 2026-12-13.
 
 ## SHORT mode = YouTube Shorts (30-45 s, 1080x1920 vertical, final 4K)
 Script rules (story_loop.py must print no FIX):
